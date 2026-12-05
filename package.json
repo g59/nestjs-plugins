@@ -18,7 +18,7 @@
     "@apollo/gateway": "2.13.2",
     "@as-integrations/fastify": "^3.1.0",
     "@nestjs/testing": "^12.6.3",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "rimraf": "^6.1.4",
     "tsx": "^4.23.13",
     "typescript": "^6.0.3"
