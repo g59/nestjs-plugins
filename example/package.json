@@ -13,7 +13,7 @@
     "start": "nest start --watch"
   },
   "dependencies": {
-    "@fastify/proxy-addr": "^5.1.3",
+    "@fastify/proxy-addr": "^6.0.0",
     "@nestjs/apollo": "^14.2.2",
     "@nestjs/cli": "^12.0.15",
     "@nestjs/config": "^12.1.1",
