@@ -8,7 +8,7 @@ Relay connection pagination helpers for NestJS GraphQL.
 ## Install
 
 ```sh
-npm install nestjs-graphql-relay @nestjs/graphql @apollo/gateway graphql-relay class-validator ts-morph
+npm install nestjs-graphql-relay @nestjs/graphql graphql-relay class-validator ts-morph
 ```
 
 ## Usage
