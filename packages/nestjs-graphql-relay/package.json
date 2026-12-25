@@ -25,7 +25,6 @@
     "tslib": "2.9.1"
   },
   "peerDependencies": {
-    "@apollo/gateway": "^2.0.0",
     "@nestjs/graphql": "^14.0.0",
     "graphql-relay": "^0.11.0",
     "ts-morph": "^28.0.0",
