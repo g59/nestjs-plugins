@@ -20,7 +20,7 @@
     "@types/node": "^26.6.11",
     "rimraf": "^6.1.5",
     "tsx": "^4.23.16",
-    "typescript": "^6.0.3"
+    "typescript": "^7.1.2"
   },
   "workspaces": [
     "packages/*",
