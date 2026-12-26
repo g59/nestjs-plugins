@@ -19,7 +19,7 @@
     "@nestjs/testing": "^12.6.3",
     "@types/node": "^26.6.11",
     "rimraf": "^6.1.5",
-    "tsx": "^4.23.13",
+    "tsx": "^4.23.16",
     "typescript": "^6.0.3"
   },
   "workspaces": [
