@@ -5,7 +5,8 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+ssh://git@github.com/g59/nestjs-plugins.git"
+    "url": "git+https://github.com/g59/nestjs-plugins.git",
+    "directory": "packages/nestjs-zendesk"
   },
   "author": "g59",
   "homepage": "https://github.com/g59/nestjs-plugins/tree/main/packages/nestjs-zendesk",

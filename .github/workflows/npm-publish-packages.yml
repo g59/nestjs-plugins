@@ -1,19 +1,24 @@
-# This workflow will run tests using node and then publish a package to GitHub Packages when a release is created
-# For more information see: https://help.github.com/actions/language-and-framework-guides/publishing-nodejs-packages
-
-name: Node.js Package
+name: Publish npm packages
 permissions:
   contents: read
+defaults:
+  run:
+    shell: bash
 
 on:
   release:
-    types: [created]
+    types: [published]
 
 jobs:
   build:
     runs-on: ubuntu-slim
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+      tarballs: ${{ steps.pack.outputs.tarballs }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: lts/*
@@ -23,19 +28,64 @@ jobs:
       - run: npm test
         env:
           SLACK_WEBHOOK_URL: https://example.com
+      - name: Pack public workspaces
+        id: pack
+        run: |
+          mkdir -p "$RUNNER_TEMP/npm-packages"
+          public_workspaces=$(npm pkg get name private --workspaces | jq -er '[.[] | select(.private != true) | .name] | select(length > 0) | .[]')
+          workspaces=()
+          while IFS= read -r workspace; do
+            workspaces+=(--workspace="$workspace")
+          done <<< "$public_workspaces"
+          npm pack "${workspaces[@]}" --json --pack-destination="$RUNNER_TEMP/npm-packages" > "$RUNNER_TEMP/npm-packages.json"
+          tarballs=$(jq -ce '[.[].filename] | select(length > 0)' "$RUNNER_TEMP/npm-packages.json")
+          echo "tarballs=$tarballs" >> "$GITHUB_OUTPUT"
+      - name: Test the packed packages
+        run: |
+          smoke_dir=$(mktemp -d "$PWD/node_modules/.npm-smoke.XXXXXX")
+          cd "$smoke_dir"
+          jq -er '.[] | [.name, .filename] | @tsv' "$RUNNER_TEMP/npm-packages.json" |
+            while IFS=$'\t' read -r name filename; do
+              package_dir="node_modules/$name"
+              mkdir -p "$package_dir"
+              tar -xzf "$RUNNER_TEMP/npm-packages/$filename" -C "$package_dir" --strip-components=1
+            done
+          node --input-type=commonjs -e 'for (const { name } of require(process.argv[1])) require("./node_modules/" + name)' "$RUNNER_TEMP/npm-packages.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        id: upload
+        with:
+          name: npm-tarballs-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/npm-packages/*.tgz
+          if-no-files-found: error
 
-  publish-gpr:
+  publish:
     needs: build
     runs-on: ubuntu-slim
+    environment: npm-publish
+    permissions:
+      id-token: write
+    strategy:
+      fail-fast: false
+      matrix:
+        tarball: ${{ fromJSON(needs.build.outputs.tarballs) }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: lts/*
           package-manager-cache: false
-          registry-url: "https://registry.npmjs.org"
-      - run: npm ci
-      - run: npm run build
-      - run: npm publish --workspaces
+          registry-url: https://registry.npmjs.org
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact-id }}
+          path: ${{ runner.temp }}/npm-packages
+          digest-mismatch: error
+      - name: Publish tarball
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          PRERELEASE: ${{ github.event.release.prerelease }}
+          TARBALL: ${{ matrix.tarball }}
+        run: |
+          args=()
+          if [[ "$PRERELEASE" == "true" ]]; then
+            args+=(--tag next)
+          fi
+          npm publish --ignore-scripts "${args[@]}" "$RUNNER_TEMP/npm-packages/$TARBALL"

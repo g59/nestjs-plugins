@@ -4,6 +4,11 @@
   "description": "@nestjs with firebase",
   "license": "MIT",
   "homepage": "https://github.com/g59/nestjs-plugins/tree/main/packages/nestjs-firebase",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/g59/nestjs-plugins.git",
+    "directory": "packages/nestjs-firebase"
+  },
   "main": "lib/index.js",
   "scripts": {
     "build": "npm run clean && tsc -p .",
